@@ -88,7 +88,7 @@ const parseCSV = (text) => {
 };
 
 // --- CARTE COMPACTE ---
-const FutCard = ({ player, onAddToPortfolio, onAddToWatchlist, isInWatchlist }) => {
+const FutCard = ({ player, onAddToPortfolio, onAddToWatchlist, isInWatchlist, onShowChart }) => {
   const [isFlipped, setIsFlipped] = useState(false);
   
   // Badges dynamiques
@@ -161,12 +161,38 @@ const FutCard = ({ player, onAddToPortfolio, onAddToWatchlist, isInWatchlist }) 
               <div className="flex justify-between border-b border-white/10"><span>ROE</span><span>{player.roe}%</span></div>
               <div className="mt-1 italic text-[8px] opacity-80 leading-tight">Données issues de votre Google Sheet.</div>
             </div>
-            <div className="grid grid-cols-2 gap-1 mt-1">
+            <div className="grid grid-cols-3 gap-1 mt-1">
               <button onClick={(e) => { e.stopPropagation(); onAddToPortfolio(player.ticker); }} className="bg-emerald-600 hover:bg-emerald-500 text-white py-1 rounded font-bold flex justify-center"><PlusCircle size={10}/></button>
               <button onClick={(e) => { e.stopPropagation(); onAddToWatchlist(player.ticker); }} className={`${isInWatchlist ? 'bg-yellow-600' : 'bg-slate-600'} text-white py-1 rounded font-bold flex justify-center`}>{isInWatchlist ? <EyeOff size={10}/> : <Eye size={10}/>}</button>
+              <button onClick={(e) => { e.stopPropagation(); onShowChart(player.ticker); }} className="bg-blue-600 hover:bg-blue-500 text-white py-1 rounded font-bold flex justify-center"><TrendingUp size={10}/></button>
             </div>
           </div>
         )}
+      </div>
+    </div>
+  );
+};
+
+// --- MODAL CHART TRADINGVIEW ---
+const ChartModal = ({ ticker, onClose }) => {
+  const tvSymbol = encodeURIComponent(ticker);
+  const src = `https://www.tradingview.com/widgetembed/?symbol=${tvSymbol}&interval=D&theme=dark&style=1&locale=fr&hide_top_toolbar=1&hide_side_toolbar=1&allow_symbol_change=0&save_image=0&calendar=0&hide_volume=0`;
+
+  return (
+    <div className="fixed inset-0 bg-black/90 flex flex-col items-center justify-center p-4 z-50">
+      <div className="w-full max-w-2xl bg-slate-900 rounded-xl overflow-hidden border border-white/10 shadow-2xl">
+        <div className="flex justify-between items-center px-4 py-2 border-b border-white/10">
+          <span className="font-black text-sm tracking-widest">{ticker}</span>
+          <button onClick={onClose} className="text-slate-400 hover:text-white"><X size={16}/></button>
+        </div>
+        <iframe
+          key={ticker}
+          src={src}
+          title={`TradingView chart ${ticker}`}
+          className="w-full"
+          style={{ height: 400, border: 'none' }}
+          allow="clipboard-write"
+        />
       </div>
     </div>
   );
@@ -187,6 +213,7 @@ export default function ZidalnoManagerApp() {
   const [newAssetTicker, setNewAssetTicker] = useState('');
   const [newQty, setNewQty] = useState('');
   const [newPru, setNewPru] = useState('');
+  const [chartTicker, setChartTicker] = useState(null);
 
   // Persistance basique
   useEffect(() => {
@@ -292,7 +319,7 @@ export default function ZidalnoManagerApp() {
             {isLoading ? <div className="text-center py-10 text-slate-500 text-xs">Chargement...</div> : 
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                 {filteredPlayers.map((player, i) => (
-                  <FutCard key={i} player={player} onAddToPortfolio={()=>{setNewAssetTicker(player.ticker); setShowAddModal(true)}} onAddToWatchlist={()=>{}} isInWatchlist={false} />
+                  <FutCard key={i} player={player} onAddToPortfolio={()=>{setNewAssetTicker(player.ticker); setShowAddModal(true)}} onAddToWatchlist={()=>{}} isInWatchlist={false} onShowChart={setChartTicker} />
                 ))}
               </div>
             }
@@ -317,6 +344,8 @@ export default function ZidalnoManagerApp() {
         )}
       </div>
       
+      {chartTicker && <ChartModal ticker={chartTicker} onClose={() => setChartTicker(null)} />}
+
       {showAddModal && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
             <div className="bg-slate-900 border border-white/10 w-full max-w-sm rounded-xl p-4">
