@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#EDF0F6"></head><body>
+<title>Mon Piano</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one-screen practice room. Toolbar on top, a horizontal paper strip with the score, a status line, the keyboard anchored at the bottom. */
+:root{
+  --bg:#EDF0F6; --surface:#FFFFFF; --paper:#FFFFFF; --ink:#18203A; --muted:#5B6582; --line:#D3D9E6;
+  --right:#2563EB; --left:#D97706; --good:#15A34A; --bad:#DC2626; --accent:#2563EB; --accent-ink:#FFFFFF;
+  --paper-ink:#18203A; --paper-line:#E4E8F1;
+  --kb-bg:#1C2134; --key-w:#FFFFFF; --key-w-edge:#C9CFDC; --key-b:#171A26;
+  --display:"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E1220; --surface:#161B2B; --paper:#F3F4F8; --ink:#E6E9F3; --muted:#98A1BC; --line:#2A3149;
+  --right:#5B8CFF; --left:#F59E0B; --good:#34D399; --bad:#F87171; --accent:#5B8CFF; --accent-ink:#0E1220;
+  --paper-ink:#18203A; --paper-line:#E1E5EE;
+  --kb-bg:#080B14; --key-w:#F1F2F6; --key-w-edge:#9CA3B8; --key-b:#111421; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0E1220; --surface:#161B2B; --paper:#F3F4F8; --ink:#E6E9F3; --muted:#98A1BC; --line:#2A3149;
+  --right:#5B8CFF; --left:#F59E0B; --good:#34D399; --bad:#F87171; --accent:#5B8CFF; --accent-ink:#0E1220;
+  --paper-ink:#18203A; --paper-line:#E1E5EE;
+  --kb-bg:#080B14; --key-w:#F1F2F6; --key-w-edge:#9CA3B8; --key-b:#111421; color-scheme:dark }
+
+html,body{height:100%}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;overflow:hidden}
+.app{height:100%;display:flex;flex-direction:column;gap:10px;padding-block:12px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));box-sizing:border-box;max-width:1280px;margin:0 auto}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* top bar */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.brand{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:8px}
+.brand svg{width:26px;height:26px}
+.song{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0}
+.song select{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn.ghost{background:transparent}
+.btn[disabled]{opacity:.45;cursor:default}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--muted);max-width:100%}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.chip.on{color:var(--ink)} .chip.on .dot{background:var(--good)}
+.chip.warn .dot{background:var(--left)}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.mic[aria-pressed="true"]{background:var(--good);border-color:var(--good);color:#fff;font-weight:700}
+.lvl{width:44px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:inline-block}
+.lvl i{display:block;height:100%;width:0;background:currentColor}
+#heard{color:var(--ink);font-weight:700}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:7px 12px;border-radius:9px;color:var(--muted);display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.seg button small{font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.8}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:700}
+.seg.hands button{flex-direction:row;align-items:center;gap:6px}
+.swatch{width:10px;height:10px;border-radius:3px;display:inline-block}
+.tempo{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.tempo input{width:120px;accent-color:var(--accent)}
+.tempo b{color:var(--ink);min-width:3.5ch;text-align:right}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+#setBtn{display:none}
+
+/* stage */
+.stage{position:relative;flex:1 1 auto;min-height:150px;background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.scroll{position:absolute;inset:0;overflow-x:auto;overflow-y:auto;scrollbar-width:thin}
+#osmd{position:relative;min-width:100%;padding:6px 0}
+#roll{position:absolute;inset:0;width:100%;height:100%;display:block}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--paper-ink);font-size:14px;opacity:.7}
+.countin{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:96px;color:var(--right);pointer-events:none;text-shadow:0 2px 0 var(--paper)}
+
+/* status */
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;min-height:34px}
+.prompt{font-family:var(--display);font-weight:600;font-size:22px;letter-spacing:-.01em;min-width:0}
+.prompt .hand-R{color:var(--right)} .prompt .hand-L{color:var(--left)}
+.meter{display:flex;align-items:center;gap:14px;font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+.meter .ok{color:var(--good);font-weight:700} .meter .ko{color:var(--bad);font-weight:700}
+.progress{flex:1 1 140px;height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:100px}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+
+/* keyboard */
+.kb-wrap{flex:0 0 auto;height:clamp(110px, 24vh, 190px);background:var(--kb-bg);border-radius:14px;padding:10px 10px 8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;box-sizing:border-box}
+.kb{position:relative;height:100%;display:flex;margin:0 auto;width:max-content;touch-action:none;user-select:none;-webkit-user-select:none}
+.wk{position:relative;width:var(--wk);height:100%;background:var(--key-w);border:1px solid var(--key-w-edge);border-top:0;border-radius:0 0 6px 6px;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:11px;color:#6B7280;transition:background .06s}
+.bk{position:absolute;top:0;width:calc(var(--wk) * .62);height:60%;background:var(--key-b);border-radius:0 0 5px 5px;z-index:2;box-shadow:inset 0 -4px 0 rgba(255,255,255,.08);display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:9px;color:#9CA3AF;box-sizing:border-box;transition:background .06s}
+.wk.c4::after{content:"";position:absolute;top:8px;width:6px;height:6px;border-radius:50%;background:#C3C8D4}
+.kb.nolabels .wk,.kb.nolabels .bk{color:transparent}
+.wk.exp-R,.bk.exp-R{background:var(--right);color:#fff}
+.wk.exp-L,.bk.exp-L{background:var(--left);color:#fff}
+.wk.hit,.bk.hit{background:var(--good)!important;color:#fff}
+.wk.bad,.bk.bad{background:var(--bad)!important;color:#fff}
+.wk.down{background:#D7DCE7} .bk.down{background:#3A3F52}
+.wk.exp-R.down,.wk.exp-L.down{filter:brightness(.92)}
+
+/* help strip + overlay */
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.opts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.opts label{display:inline-flex;align-items:center;gap:5px}
+.btn.sound{background:var(--left);border-color:var(--left);color:#fff;font-weight:700}
+.hint kbd{font-family:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface);color:var(--ink)}
+.overlay{position:fixed;inset:0;background:rgba(10,14,28,.55);display:grid;place-items:center;z-index:20;padding:16px}
+.card{background:var(--surface);color:var(--ink);border-radius:18px;padding:24px 26px;max-width:380px;width:100%;box-sizing:border-box;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.card h2{font-family:var(--display);font-weight:800;font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
+.stars{font-size:38px;letter-spacing:6px;color:var(--left);margin:8px 0}
+.stars .off{color:var(--line)}
+.card .big{font-family:var(--display);font-size:48px;font-weight:800;font-variant-numeric:tabular-nums}
+.card p{color:var(--muted);margin:6px 0 16px}
+.card .actions{justify-content:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:calc(100% - 32px);box-sizing:border-box}
+
+@media (max-width:640px){
+  .brand{font-size:19px}
+  .seg button{padding:6px 9px}
+  .seg button small{display:none}
+  .tempo input{width:90px}
+  .prompt{font-size:18px}
+  .hint{display:none}
+}
+/* compact : phones, portrait or landscape. Settings fold behind a button so the score and keyboard keep the room */
+@media (max-width:700px), (max-height:520px){
+  #setBtn{display:inline-flex}
+  .app:not(.open) .controls, .app:not(.open) .chip, .app:not(.open) .opts{display:none}
+  .app.open #setBtn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .hint{display:none}
+  .long{display:none}
+  .stage{min-height:90px}
+  .status{min-height:0;gap:4px 12px}
+  .prompt{font-size:17px}
+  .kb-wrap{height:clamp(80px, 26vh, 160px);padding:6px 6px 5px}
+  .btn{padding:7px 10px}
+}
+@media (max-height:520px){
+  .app{gap:6px;padding-block:6px}
+  .brand{font-size:0;gap:0}
+  .song select{padding:6px 8px}
+  .top{flex-wrap:nowrap}
+  .actions{flex-wrap:nowrap}
+  .song select{min-width:90px}
+  .song{flex:1 1 auto}
+  .controls{gap:6px 10px}
+  .seg button{padding:5px 9px}
+  .seg button small{display:none}
+  .meter{font-size:13px}
+  .kb-wrap{height:clamp(70px, 30vh, 140px)}
+}
+.kb.tiny .wk,.kb.tiny .bk{color:transparent}
+html,body{overscroll-behavior:none}
+.app{overflow:hidden}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+
+<div class="app">
+  <div class="top">
+    <h1 class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="3" width="24" height="20" rx="4" fill="var(--ink)"/><rect x="4" y="6" width="4" height="14" rx="1" fill="var(--bg)"/><rect x="9" y="6" width="4" height="14" rx="1" fill="var(--bg)"/><rect x="14" y="6" width="4" height="14" rx="1" fill="var(--bg)"/><rect x="19" y="6" width="3" height="14" rx="1" fill="var(--bg)"/><rect x="7" y="6" width="3" height="8" rx="1" fill="var(--ink)"/><rect x="12" y="6" width="3" height="8" rx="1" fill="var(--ink)"/><rect x="17.5" y="6" width="3" height="8" rx="1" fill="var(--ink)"/></svg>Mon Piano</h1>
+    <div class="song">
+      <select id="songSel" aria-label="Morceau"></select>
+      <label class="btn" for="fileIn" title="MusicXML (.xml, .musicxml, .mxl) ou MIDI (.mid)">Importer<span class="long"> un morceau</span></label>
+      <input id="fileIn" type="file" hidden>
+      <button class="btn ghost" id="delBtn" hidden>Retirer</button>
+    </div>
+    <button class="btn sound" id="soundBtn">Activer le son</button>
+    <button class="btn mic" id="micBtn" aria-pressed="false" title="Joue sur un vrai piano : l'appli écoute avec le micro">Micro <span class="lvl"><i id="micLvl"></i></span></button>
+    <div class="chip" id="midiChip"><i class="dot"></i><span id="midiTxt">Recherche du piano…</span></div>
+    <div class="actions">
+      <button class="btn" id="setBtn" aria-expanded="false">Réglages</button>
+      <button class="btn" id="restartBtn" title="Revenir au début">Début</button>
+      <button class="btn primary" id="goBtn">Commencer</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Étape">
+      <button data-mode="listen" aria-pressed="false"><small>1</small>Écouter</button>
+      <button data-mode="learn" aria-pressed="true"><small>2</small>Apprendre</button>
+      <button data-mode="play" aria-pressed="false"><small>3</small>Jouer</button>
+    </div>
+    <div class="seg hands" role="group" aria-label="Main">
+      <button data-hand="R" aria-pressed="true"><i class="swatch" style="background:var(--right)"></i>Droite</button>
+      <button data-hand="L" aria-pressed="false"><i class="swatch" style="background:var(--left)"></i>Gauche</button>
+      <button data-hand="B" aria-pressed="false">Les deux</button>
+    </div>
+    <div class="seg hands" role="group" aria-label="Affichage">
+      <button data-view="score" aria-pressed="true">Partition</button>
+      <button data-view="fall" aria-pressed="false">Cascade</button>
+    </div>
+    <label class="tempo" for="tempo">Tempo <input id="tempo" type="range" min="30" max="200" step="1" value="80"><b id="tempoVal">80</b></label>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="scroll" id="scroll"><div id="osmd"></div></div>
+    <canvas id="roll" hidden></canvas>
+    <div class="loading" id="loading">Chargement de la partition…</div>
+    <div class="countin" id="countin" hidden></div>
+  </div>
+
+  <div class="status">
+    <div class="prompt" id="prompt">Choisis un morceau</div>
+    <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+    <div class="meter"><span>Justes <span class="ok" id="okN">0</span></span><span>Fausses <span class="ko" id="koN">0</span></span><span id="heardWrap" hidden>J'entends <span id="heard">–</span></span><span id="best"></span></div>
+  </div>
+
+  <div class="kb-wrap" id="kbWrap"><div class="kb" id="kb"></div></div>
+  <p class="hint">Sans piano branché : clique les touches, ou utilise la rangée <kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd> (touches blanches, AZERTY) et <kbd>Z</kbd><kbd>E</kbd><kbd>T</kbd><kbd>Y</kbd><kbd>U</kbd> (noires). <kbd>W</kbd>/<kbd>X</kbd> changent d'octave.</p>
+  <div class="opts"><label><input type="checkbox" id="labelsChk" checked> Noms des notes</label><label><input type="checkbox" id="soundChk" checked> Son de mes touches</label><label><input type="checkbox" id="metroChk"> Métronome</label><button class="btn ghost" id="testBtn" style="padding:4px 10px;font-size:13px">Tester le son</button></div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="card">
+    <h2 id="resTitle">Bravo !</h2>
+    <div class="stars" id="resStars"></div>
+    <div class="big" id="resPct">0 %</div>
+    <p id="resDetail"></p>
+    <div class="actions"><button class="btn" id="resClose">Fermer</button><button class="btn primary" id="resAgain">Rejouer</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.9/build/opensheetmusicdisplay.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tonejs/midi@2.0.28/build/Midi.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const NOTE_FR = ["Do","Do♯","Ré","Ré♯","Mi","Fa","Fa♯","Sol","Sol♯","La","La♯","Si"];
+const BLACK = new Set([1,3,6,8,10]);
+const noteName = m => NOTE_FR[m % 12];
+const noteFull = m => NOTE_FR[m % 12] + (Math.floor(m / 12) - 1);
+
+/* ---------- storage (best effort) ---------- */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+};
+
+/* ---------- demo songs (public domain), written as MusicXML ---------- */
+function buildXML(title, bpm, rh, lh){
+  const D = {w:8, h:4, q:2, e:1}, T = {w:"whole", h:"half", q:"quarter", e:"eighth"};
+  const notes = (meas, staff) => meas.trim().split(/\s+/).map(tok => {
+    const m = tok.match(/^([A-G]|r)(#|b)?(\d)?([whqe])(\.)?$/);
+    if (!m) throw new Error("token " + tok);
+    const dur = D[m[4]] * (m[5] ? 1.5 : 1);
+    const tail = `<duration>${dur}</duration><voice>${staff === 1 ? 1 : 5}</voice><type>${T[m[4]]}</type>${m[5] ? "<dot/>" : ""}<staff>${staff}</staff>`;
+    if (m[1] === "r") return `<note><rest/>${tail}</note>`;
+    const alter = m[2] ? `<alter>${m[2] === "#" ? 1 : -1}</alter>` : "";
+    return `<note><pitch><step>${m[1]}</step>${alter}<octave>${m[3]}</octave></pitch>${tail}</note>`;
+  }).join("");
+  const attrs = `<attributes><divisions>2</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes><direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`;
+  const measures = rh.map((r, i) => `<measure number="${i + 1}">${i === 0 ? attrs : ""}${notes(r, 1)}<backup><duration>8</duration></backup>${notes(lh[i], 2)}</measure>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>${title}</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${measures}</part></score-partwise>`;
+}
+const odeA = ["E4q E4q F4q G4q","G4q F4q E4q D4q","C4q C4q D4q E4q"];
+const ODE = buildXML("Ode à la joie", 96,
+  [...odeA,"E4q. D4e D4h", ...odeA,"D4q. C4e C4h","D4q D4q E4q C4q","D4q E4e F4e E4q C4q","D4q E4e F4e E4q D4q","C4q D4q G3h", ...odeA,"D4q. C4e C4h"],
+  ["C3w","G2w","C3w","G2w","C3w","G2w","C3w","G2h C3h","G2w","C3w","G2w","C3h G2h","C3w","G2w","C3w","G2h C3h"]);
+const clairA = ["C4q C4q C4q D4q","E4h D4h","C4q E4q D4q D4q","C4w"];
+const CLAIR = buildXML("Au clair de la lune", 88,
+  [...clairA, ...clairA,"D4q D4q D4q D4q","A3h A3h","D4q C4q B3q A3q","G3w", ...clairA],
+  ["C3w","C3h G2h","C3h G2h","C3w","C3w","C3h G2h","C3h G2h","C3w","G2w","F2w","G2w","G2w","C3w","C3h G2h","C3h G2h","C3w"]);
+const BUILTIN = [
+  {id:"demo-clair", title:"Au clair de la lune (démo)", kind:"xml", data:CLAIR, builtin:true},
+  {id:"demo-ode", title:"Ode à la joie (démo)", kind:"xml", data:ODE, builtin:true}
+];
+
+/* ---------- audio ---------- */
+let ac = null, master = null;
+function audio(){
+  if (!ac){
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 1.0;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 5000;
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    master.connect(lp).connect(comp).connect(ac.destination);
+    ac.onstatechange = soundBadge;
+  }
+  if (ac.state !== "running") ac.resume().then(soundBadge, soundBadge);
+  return ac;
+}
+const SILENT = "data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+let silentEl = null;
+function unlockAudio(ev){
+  // iOS n'accepte de débloquer le son que sur touchend / click / keydown (pas pointerdown) : on réessaie à chaque geste
+  if (ev && ev.type === "pointerdown" && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document) return;
+  try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch(e){}
+  const a = audio();
+  try { const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); } catch(e){}
+  // un son HTML silencieux en boucle fait passer l'iPhone en mode "lecture" : le son sort même avec le bouton silencieux
+  try {
+    if (!silentEl){ silentEl = document.createElement("audio"); silentEl.src = SILENT; silentEl.loop = true; silentEl.setAttribute("playsinline", ""); silentEl.setAttribute("x-webkit-airplay", "deny"); }
+    if (silentEl.paused){ const pr = silentEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  } catch(e){}
+  setTimeout(soundBadge, 150);
+}
+function soundBadge(){
+  const btn = document.getElementById("soundBtn"); if (!btn) return;
+  btn.hidden = !!(ac && ac.state === "running");
+}
+["pointerdown", "touchend", "click", "keydown"].forEach(ev => window.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+const appSounding = new Map(); // midi -> time until which the app itself makes this note sound
+function tone(midi, dur = 1, vel = 0.7, when = 0){
+  const a = audio(), t = Math.max(a.currentTime, when || a.currentTime);
+  appSounding.set(midi, Math.max(appSounding.get(midi) || 0, t + Math.min(Math.max(dur, 0.25), 1.2) + 0.15));
+  const f = 440 * Math.pow(2, (midi - 69) / 12);
+  const g = a.createGain(), len = Math.min(Math.max(dur, 0.25) + 0.35, 3);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.6 * vel, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.22 * vel, t + 0.25);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+  g.connect(master);
+  [[ "triangle", 1, 1 ], [ "sine", 2, 0.35 ], [ "sine", 3, 0.12 ]].forEach(([type, mul, amp]) => {
+    const o = a.createOscillator(), og = a.createGain();
+    o.type = type; o.frequency.value = f * mul; og.gain.value = amp;
+    o.connect(og).connect(g); o.start(t); o.stop(t + len + 0.05);
+  });
+}
+function click(accent, when){
+  const a = audio(), t = when || a.currentTime;
+  const o = a.createOscillator(), g = a.createGain();
+  o.frequency.value = accent ? 1760 : 1180;
+  g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+  o.connect(g).connect(master); o.start(t); o.stop(t + 0.08);
+}
+
+/* ---------- state ---------- */
+let library = [];
+let song = null;          // {id,title,kind,steps,tempo,lo,hi}
+let osmd = null, cursorPos = 0;
+let mode = "learn", hand = "R";
+let running = false, stepIdx = 0;
+let okN = 0, koN = 0;
+let expected = null, stepTouched = false;  // learn mode
+let timed = null;                          // listen / play engine
+const held = new Set();
+let midiActive = false;
+
+const userHand = n => hand === "B" || n.hand === hand;
+
+/* ---------- library ---------- */
+function loadLibrary(){
+  library = [...BUILTIN, ...store.get("monpiano.songs", [])];
+  const sel = $("songSel"); sel.innerHTML = "";
+  library.forEach(s => { const o = document.createElement("option"); o.value = s.id; o.textContent = s.title; sel.appendChild(o); });
+}
+function saveImported(){
+  const ok = store.set("monpiano.songs", library.filter(s => !s.builtin));
+  if (!ok) toast("Morceau chargé, mais pas enregistré : le navigateur n'a plus de place pour le garder.");
+}
+
+/* ---------- loading songs ---------- */
+function scoreZoom(){
+  const h = $("stage").clientHeight || 300;
+  let z = Math.max(0.42, Math.min(1, (h - 16) / 240));
+  if (innerWidth < 640) z = Math.min(z, 0.7);
+  return Math.round(z * 100) / 100;
+}
+async function ensureOSMD(){
+  if (osmd) return osmd;
+  if (!window.opensheetmusicdisplay) throw new Error("La bibliothèque de partitions n'a pas pu se charger. Vérifie ta connexion.");
+  osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay($("osmd"), {
+    backend: "svg", autoResize: false, drawTitle: false, drawSubtitle: false, drawComposer: false,
+    drawLyricist: false, drawPartNames: false, drawCredits: false,
+    renderSingleHorizontalStaffline: true, followCursor: false, drawMetronomeMarks: false,
+    cursorsOptions: [{ type: 0, color: "#2563EB", alpha: 0.28, follow: false }]
+  });
+  try { const r = osmd.EngravingRules; r.PageTopMargin = 2; r.PageTopMarginNarrow = 0; r.PageBottomMargin = 2; } catch(e){}
+  return osmd;
+}
+
+async function loadSong(entry){
+  stop(true);
+  $("loading").hidden = false; $("loading").textContent = "Chargement de la partition…";
+  try {
+    if (entry.kind === "midi") await loadMidiSong(entry);
+    else await loadXmlSong(entry);
+  } catch(err){
+    console.error(err);
+    $("loading").textContent = "Impossible d'ouvrir ce fichier : " + (err.message || err);
+    toast("Cette partition n'a pas pu s'afficher. Essaie la version MIDI du même morceau.");
+    return;
+  }
+  $("loading").hidden = true;
+  $("delBtn").hidden = !!entry.builtin;
+  store.set("monpiano.last", entry.id);
+  const pitches = song.steps.flatMap(s => s.notes.map(n => n.midi));
+  song.lo = pitches.length ? Math.min(...pitches) : 60;
+  song.hi = pitches.length ? Math.max(...pitches) : 72;
+  $("tempo").value = Math.round(Math.max(30, Math.min(200, song.tempo * 0.8)));
+  $("tempoVal").textContent = $("tempo").value;
+  const hands = new Set(song.steps.flatMap(s => s.notes.map(n => n.hand)));
+  if (!hands.has(hand) && hand !== "B") setHand(hands.has("R") ? "R" : "L");
+  buildKeyboard();
+  applyView();
+  resetPosition();
+}
+
+async function loadXmlSong(entry){
+  await ensureOSMD();
+  $("roll").hidden = true; $("scroll").hidden = false;
+  osmd.zoom = scoreZoom();
+  await osmd.load(entry.data);
+  osmd.render();
+  const sheet = osmd.Sheet;
+  const tempo = (sheet && (sheet.DefaultStartTempoInBpm || sheet.userStartTempoInBPM)) || 90;
+  song = { id: entry.id, title: entry.title, kind: "xml", steps: stepsFromCursor(), tempo };
+  osmd.cursor.show(); cursorPos = 0;
+}
+
+function stepsFromCursor(){
+  const c = osmd.cursor; c.reset();
+  const staffIds = new Set(), raw = [];
+  let guard = 0;
+  while (!c.Iterator.EndReached && guard++ < 50000){
+    const t = c.Iterator.currentTimeStamp.RealValue;
+    const notes = [];
+    for (const n of c.NotesUnderCursor()){
+      if (!n || (n.isRest && n.isRest()) || !n.Pitch) continue;
+      if (n.NoteTie && n.NoteTie.StartNote !== n) continue;
+      const staff = n.ParentStaffEntry && n.ParentStaffEntry.ParentStaff ? n.ParentStaffEntry.ParentStaff.idInMusicSheet : 0;
+      let dur = n.Length ? n.Length.RealValue : 0.25;
+      if (n.NoteTie && n.NoteTie.Duration) dur = n.NoteTie.Duration.RealValue;
+      staffIds.add(staff);
+      notes.push({ midi: n.halfTone + 12, staff, dur });
+    }
+    raw.push({ t, notes });
+    c.next();
+  }
+  c.reset();
+  const top = Math.min(...staffIds);
+  raw.forEach(s => {
+    const seen = new Set();
+    s.notes = s.notes.filter(n => { const k = n.midi + ":" + n.staff; if (seen.has(k)) return false; seen.add(k); return true; });
+    s.notes.forEach(n => n.hand = staffIds.size < 2 ? "R" : (n.staff === top ? "R" : "L"));
+  });
+  return raw;
+}
+
+async function loadMidiSong(entry){
+  if (!window.Midi) throw new Error("La bibliothèque MIDI n'a pas pu se charger. Vérifie ta connexion.");
+  const bin = atob(entry.data), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const midi = new Midi(buf);
+  const ppq = midi.header.ppq || 480;
+  const tracks = midi.tracks.filter(t => t.notes.length && !(t.instrument && t.instrument.percussion));
+  if (!tracks.length) throw new Error("ce fichier MIDI ne contient pas de notes.");
+  const avg = t => t.notes.reduce((a, n) => a + n.midi, 0) / t.notes.length;
+  let handOf;
+  if (tracks.length >= 2){
+    const sorted = [...tracks].sort((a, b) => avg(b) - avg(a));
+    handOf = (t, n) => t === sorted[0] ? "R" : (t === sorted[1] ? "L" : (n.midi >= 60 ? "R" : "L"));
+  } else handOf = (t, n) => n.midi >= 60 ? "R" : "L";
+  const q = Math.max(1, Math.round(ppq / 12)), map = new Map();
+  tracks.forEach(t => t.notes.forEach(n => {
+    const k = Math.round(n.ticks / q);
+    if (!map.has(k)) map.set(k, { t: (k * q) / (ppq * 4), notes: [] });
+    const s = map.get(k);
+    if (!s.notes.some(x => x.midi === n.midi)) s.notes.push({ midi: n.midi, hand: handOf(t, n), dur: n.durationTicks / (ppq * 4) });
+  }));
+  const steps = [...map.values()].sort((a, b) => a.t - b.t);
+  const tempo = (midi.header.tempos[0] && midi.header.tempos[0].bpm) || 100;
+  song = { id: entry.id, title: entry.title, kind: "midi", steps, tempo };
+  $("scroll").hidden = true; $("roll").hidden = false;
+}
+
+/* ---------- position / cursor ---------- */
+function gotoStep(i){
+  stepIdx = i;
+  if (song.kind === "xml"){
+    const c = osmd.cursor;
+    if (i < cursorPos){ c.reset(); cursorPos = 0; }
+    while (cursorPos < i && !c.Iterator.EndReached){ c.next(); cursorPos++; }
+    const el = c.cursorElement, box = $("scroll");
+    if (el){
+      const x = el.offsetLeft - box.clientWidth * 0.28;
+      const y = box.scrollHeight > box.clientHeight + 4 ? Math.max(0, el.offsetTop - 6) : 0;
+      box.scrollTo({ left: Math.max(0, x), top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
+  }
+  if (!timed) drawVisual(song.steps[Math.min(i, song.steps.length - 1)].t);
+  $("prog").style.width = (song.steps.length ? (i / song.steps.length) * 100 : 0) + "%";
+}
+function resetPosition(){
+  stepIdx = 0; okN = 0; koN = 0; updateMeter();
+  if (song.kind === "xml"){ osmd.cursor.reset(); cursorPos = 0; $("scroll").scrollLeft = 0; }
+  clearMarks();
+  gotoStep(0);
+  if (mode === "learn") previewLearn();
+  else setPrompt(mode === "listen" ? "Écoute le morceau et regarde les touches" : "Joue en rythme avec le curseur");
+  showBest();
+}
+
+/* ---------- keyboard ---------- */
+let keyEls = new Map(), kbLo = 48, kbHi = 83;
+function buildKeyboard(){
+  let lo = Math.min(song.lo, 60) - 2, hi = Math.max(song.hi, 60) + 2;
+  lo = lo - (lo % 12); hi = hi + (11 - (hi % 12));
+  if (hi - lo < 23) hi = lo + 23;
+  kbLo = lo; kbHi = hi;
+  const kb = $("kb"); kb.innerHTML = ""; keyEls = new Map();
+  const whites = []; for (let m = lo; m <= hi; m++) if (!BLACK.has(m % 12)) whites.push(m);
+  const wrapW = $("kbWrap").clientWidth - 20;
+  const wk = Math.max(16, Math.min(56, Math.floor(wrapW / whites.length)));
+  kb.classList.toggle("tiny", wk < 24);
+  kb.style.setProperty("--wk", wk + "px");
+  let wi = 0;
+  for (let m = lo; m <= hi; m++){
+    const el = document.createElement("div");
+    el.dataset.m = m;
+    if (BLACK.has(m % 12)){
+      el.className = "bk"; el.style.left = (wi * wk - wk * 0.31) + "px";
+    } else {
+      el.className = "wk" + (m === 60 ? " c4" : ""); wi++;
+    }
+    el.textContent = BLACK.has(m % 12) ? "" : noteName(m);
+    kb.appendChild(el); keyEls.set(m, el);
+  }
+  kb.classList.toggle("nolabels", !$("labelsChk").checked);
+  centerKeyboard(60);
+}
+function centerKeyboard(m){
+  const el = keyEls.get(m), wrap = $("kbWrap");
+  if (!el || wrap.scrollWidth <= wrap.clientWidth) return;
+  const x = el.offsetLeft - wrap.clientWidth / 2;
+  wrap.scrollTo({ left: Math.max(0, x), behavior: "smooth" });
+}
+function clearMarks(){ keyEls.forEach(el => el.classList.remove("exp-R", "exp-L", "hit", "bad")); }
+function markExpected(notes){
+  keyEls.forEach(el => el.classList.remove("exp-R", "exp-L", "hit"));
+  notes.forEach(n => { const el = keyEls.get(n.midi); if (el) el.classList.add("exp-" + n.hand); });
+  const vis = notes.filter(n => keyEls.get(n.midi));
+  if (vis.length){
+    const el = keyEls.get(vis[0].midi), wrap = $("kbWrap");
+    if (wrap.scrollWidth > wrap.clientWidth && (el.offsetLeft < wrap.scrollLeft || el.offsetLeft > wrap.scrollLeft + wrap.clientWidth - 40)) centerKeyboard(vis[0].midi);
+  }
+}
+function flash(m, cls, ms = 260){
+  const el = keyEls.get(m); if (!el) return;
+  el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms);
+}
+
+/* ---------- input ---------- */
+function noteOn(m, vel = 0.8, fromMidi = false, at){
+  if (held.has(m)) return;
+  held.add(m);
+  const el = keyEls.get(m); if (el) el.classList.add("down");
+  if (!fromMidi && $("soundChk").checked) tone(m, 1.2, vel);
+  if (!running) return;
+  if (mode === "learn") learnInput(m);
+  else if (mode === "play") playInput(m, at);
+}
+function noteOff(m){
+  held.delete(m);
+  const el = keyEls.get(m); if (el) el.classList.remove("down");
+}
+
+// mouse / touch on keys
+$("kb").addEventListener("pointerdown", e => {
+  const k = e.target.closest("[data-m]"); if (!k) return;
+  e.preventDefault(); audio();
+  const m = +k.dataset.m; noteOn(m);
+  const up = () => { noteOff(m); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+  window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+});
+
+// computer keyboard (physical positions, so AZERTY and QWERTY both work)
+let kbOct = 60;
+const CODES = { KeyA:0, KeyW:1, KeyS:2, KeyE:3, KeyD:4, KeyF:5, KeyT:6, KeyG:7, KeyY:8, KeyH:9, KeyU:10, KeyJ:11, KeyK:12, KeyO:13, KeyL:14, KeyP:15, Semicolon:16, Quote:17 };
+window.addEventListener("keydown", e => {
+  if (e.target.matches("input[type=text], textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === "Space"){ e.preventDefault(); $("goBtn").click(); return; }
+  if (e.code === "KeyZ"){ kbOct = Math.max(24, kbOct - 12); toast("Clavier de l'ordi : octave de " + noteFull(kbOct)); return; }
+  if (e.code === "KeyX"){ kbOct = Math.min(96, kbOct + 12); toast("Clavier de l'ordi : octave de " + noteFull(kbOct)); return; }
+  if (e.repeat || !(e.code in CODES)) return;
+  e.preventDefault(); audio(); noteOn(kbOct + CODES[e.code]);
+});
+window.addEventListener("keyup", e => { if (e.code in CODES) noteOff(kbOct + CODES[e.code]); });
+
+// MIDI keyboard / digital piano over USB
+function setMidiChip(state, text){
+  const chip = $("midiChip"); chip.className = "chip " + state; $("midiTxt").textContent = text;
+}
+async function initMIDI(){
+  if (!navigator.requestMIDIAccess){
+    setMidiChip("warn", "MIDI indisponible ici : ouvre la page dans Chrome ou Edge (ordi ou Android)");
+    return;
+  }
+  try {
+    const access = await navigator.requestMIDIAccess({ sysex: false });
+    const refresh = () => {
+      const ins = [...access.inputs.values()];
+      ins.forEach(inp => inp.onmidimessage = onMidi);
+      if (ins.length){
+        const was = midiActive; midiActive = true;
+        setMidiChip("on", "Piano connecté : " + ins.map(i => i.name).join(", "));
+        if (!was){ $("soundChk").checked = false; toast("Piano détecté. Le son vient de ton piano, le son de l'appli est coupé pour tes touches."); }
+      } else { midiActive = false; setMidiChip("", "Branche ton piano en USB (prise USB TO HOST)"); }
+    };
+    access.onstatechange = refresh; refresh();
+  } catch(err){
+    setMidiChip("warn", "Accès MIDI refusé dans cette fenêtre : ouvre le fichier directement dans Chrome");
+  }
+}
+function onMidi(ev){
+  const [st, d1, d2] = ev.data, cmd = st & 0xf0;
+  if (cmd === 0x90 && d2 > 0) noteOn(d1, d2 / 127, true);
+  else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) noteOff(d1);
+}
+
+/* ---------- microphone : the app listens to a real piano (like Skoove) ---------- */
+const mic = { on: false, stream: null, an: null, td: null, fd: null, raf: 0, noise: 0.004, prev: 0, lastOnset: 0, pending: 0 };
+async function startMic(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ micRefused(); return; }
+  const a = audio();
+  try {
+    mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch(err){ console.warn(err); micRefused(); return; }
+  const src = a.createMediaStreamSource(mic.stream);
+  mic.an = a.createAnalyser(); mic.an.fftSize = 8192; mic.an.smoothingTimeConstant = 0;
+  src.connect(mic.an);
+  mic.td = new Float32Array(mic.an.fftSize); mic.fd = new Float32Array(mic.an.frequencyBinCount);
+  mic.on = true; $("micBtn").setAttribute("aria-pressed", "true"); $("heardWrap").hidden = false;
+  if ($("soundChk").checked){ $("soundChk").checked = false; }
+  toast("Micro activé. Pose le téléphone près du piano et joue une note à la fois pour commencer.");
+  micLoop();
+}
+function stopMic(){
+  mic.on = false; cancelAnimationFrame(mic.raf);
+  if (mic.stream) mic.stream.getTracks().forEach(t => t.stop());
+  mic.stream = null; $("micBtn").setAttribute("aria-pressed", "false"); $("heardWrap").hidden = true; $("micLvl").style.width = "0";
+}
+function micRefused(){
+  stopMic();
+  toast("Le micro est bloqué ici. Dans la page claude.ai, le navigateur n'autorise pas le micro : ouvre la version hébergée de l'appli.");
+}
+function micLoop(){
+  if (!mic.on) return;
+  mic.an.getFloatTimeDomainData(mic.td);
+  const N = mic.td.length; let sum = 0;
+  for (let i = N - 1024; i < N; i++) sum += mic.td[i] * mic.td[i];
+  const rms = Math.sqrt(sum / 1024), now = ac.currentTime;
+  $("micLvl").style.width = Math.min(100, rms * 900) + "%";
+  if (rms < mic.noise * 2) mic.noise = mic.noise * 0.97 + rms * 0.03;
+  const attack = rms > Math.max(0.008, mic.noise * 4) && rms > mic.prev * 1.5;
+  if (attack && now - mic.lastOnset > 0.09){
+    mic.lastOnset = now;
+    const onsetAt = now - 0.02;
+    clearTimeout(mic.pending);
+    mic.pending = setTimeout(() => analyseNotes(onsetAt), 55);
+  }
+  mic.prev = mic.prev * 0.6 + rms * 0.4;
+  mic.raf = requestAnimationFrame(micLoop);
+}
+// what the app is waiting for right now (guides the detection, like Skoove)
+function expectedNow(at){
+  if (!running) return [];
+  if (mode === "learn" && expected) return [...expected.entries()].filter(([, ok]) => !ok).map(([m]) => m);
+  if (mode === "play" && timed) return timed.targets.filter(p => !p.hit && !p.miss && Math.abs(at - p.time) <= TOL + 0.12).map(p => p.midi);
+  return [];
+}
+function analyseNotes(at){
+  if (!mic.on) return;
+  mic.an.getFloatFrequencyData(mic.fd);
+  const sr = ac.sampleRate, binHz = sr / mic.an.fftSize, fd = mic.fd;
+  const mag = i => (i > 0 && i < fd.length) ? Math.pow(10, fd[i] / 20) : 0;
+  const peak = f => { const c = f / binHz, w = Math.max(1, Math.round(c * 0.025)); let m = 0; for (let i = Math.round(c) - w; i <= Math.round(c) + w; i++) m = Math.max(m, mag(i)); return m; };
+  const sal = m => { const f = 440 * Math.pow(2, (m - 69) / 12); let s = 0; for (let h = 1; h <= 5; h++){ if (f * h > sr / 2) break; s += peak(f * h) / Math.sqrt(h); } return s; };
+  const lo = Math.max(28, kbLo - 2), hi = Math.min(100, kbHi + 2);
+  const S = new Map(); let best = -1, bestS = 0, top = 0;
+  for (let m = lo; m <= hi; m++){ const v = sal(m); S.set(m, v); if (v > bestS){ bestS = v; best = m; } }
+  for (let m = lo; m <= hi; m++) top = Math.max(top, peak(440 * Math.pow(2, (m - 69) / 12)));
+  if (bestS <= 0) return;
+  // octave errors: prefer the higher note when the lower one has no real fundamental
+  const fund = m => peak(440 * Math.pow(2, (m - 69) / 12));
+  if (best + 12 <= hi && fund(best) < 0.25 * fund(best + 12) && S.get(best + 12) > 0.6 * bestS) best += 12;
+  const ownSound = m => (appSounding.get(m) || 0) > at;
+  const exp = expectedNow(at);
+  const found = exp.filter(m => {
+    const v = S.get(m) || sal(m);
+    const hasBody = fund(m) > 0.12 * top || peak(2 * 440 * Math.pow(2, (m - 69) / 12)) > 0.2 * top;
+    return v >= 0.4 * bestS && hasBody;
+  });
+  let played = found.slice();
+  if (!played.length && !ownSound(best)) played = [best];
+  $("heard").textContent = played.length ? played.map(noteFull).join(" + ") : "–";
+  played.forEach(m => { noteOn(m, 0.8, true, at); setTimeout(() => noteOff(m), 140); });
+}
+$("micBtn").addEventListener("click", () => mic.on ? stopMic() : startMic());
+
+/* ---------- mode 2 : learn (waits for you) ---------- */
+function userNotes(s){ return s.notes.filter(userHand); }
+function otherNotes(s){ return s.notes.filter(n => !userHand(n)); }
+function playOther(s, spw){ otherNotes(s).forEach(n => tone(n.midi, Math.min(n.dur * spw, 2.5), 0.55)); }
+function secPerWhole(){ return 240 / +$("tempo").value; }
+
+function describe(notes){
+  const byHand = h => notes.filter(n => n.hand === h).map(n => noteName(n.midi));
+  const parts = [];
+  ["R", "L"].forEach(h => { const l = byHand(h); if (l.length) parts.push(`<span class="hand-${h}">${l.join(" + ")}</span>`); });
+  return parts.join(" &nbsp;·&nbsp; ");
+}
+function previewLearn(){
+  let i = stepIdx; while (i < song.steps.length && !userNotes(song.steps[i]).length) i++;
+  if (i < song.steps.length){ markExpected(userNotes(song.steps[i])); setPrompt("Première note : " + describe(userNotes(song.steps[i]))); }
+}
+function learnEnter(i){
+  const spw = secPerWhole();
+  while (i < song.steps.length && !userNotes(song.steps[i]).length){ playOther(song.steps[i], spw); i++; }
+  if (i >= song.steps.length) return finish();
+  gotoStep(i);
+  const notes = userNotes(song.steps[i]);
+  expected = new Map(notes.map(n => [n.midi, false])); stepTouched = false;
+  markExpected(notes);
+  setPrompt("Joue : " + describe(notes));
+}
+function learnInput(m){
+  if (!expected) return;
+  if (expected.has(m)){
+    if (expected.get(m)) return;
+    expected.set(m, true); okN++; updateMeter();
+    const el = keyEls.get(m); if (el) el.classList.add("hit");
+    if (!stepTouched){ stepTouched = true; playOther(song.steps[stepIdx], secPerWhole()); }
+    if ([...expected.values()].every(Boolean)){
+      expected = null;
+      setTimeout(() => { if (running && mode === "learn") learnEnter(stepIdx + 1); }, 140);
+    }
+  } else { koN++; updateMeter(); flash(m, "bad"); }
+}
+
+/* ---------- modes 1 & 3 : timed (listen / play in rhythm) ---------- */
+const TOL = 0.22; // seconds of tolerance either side of the beat
+function startTimed(){
+  const a = audio(), spw = secPerWhole(), beat = spw / 4;
+  const first = song.steps[stepIdx] ? song.steps[stepIdx].t : 0;
+  const lead = mode === "play" ? beat * 4 : 0.25;
+  const t0 = a.currentTime + lead - first * spw;
+  const last = song.steps[song.steps.length - 1];
+  const endT = last ? last.t + Math.max(...last.notes.map(n => n.dur), 0.25) : 0;
+  const targets = [];
+  if (mode === "play") song.steps.forEach((s, i) => { if (i >= stepIdx) userNotes(s).forEach(n => targets.push({ midi: n.midi, time: t0 + s.t * spw, hit: false, miss: false, i })); });
+  timed = { t0, spw, beat, next: stepIdx, endT, targets, nextBeat: a.currentTime + (mode === "play" ? 0 : lead), beatN: 0, raf: 0 };
+  if (mode === "play"){
+    for (let k = 0; k < 4; k++){
+      click(k === 0, a.currentTime + k * beat);
+      setTimeout(() => { if (timed){ $("countin").hidden = false; $("countin").textContent = 4 - k; } }, k * beat * 1000);
+    }
+    setTimeout(() => { $("countin").hidden = true; }, lead * 1000);
+    timed.nextBeat = a.currentTime + lead;
+    setPrompt("Prépare-toi…");
+  } else setPrompt("Écoute et regarde les touches s'allumer");
+  timed.raf = requestAnimationFrame(tick);
+}
+function tick(){
+  if (!timed || !running) return;
+  const a = ac, now = a.currentTime, T = timed;
+  while (T.next < song.steps.length && T.t0 + song.steps[T.next].t * T.spw <= now + 0.012){
+    fireStep(T.next); T.next++;
+  }
+  if ($("metroChk").checked && mode !== "learn"){
+    while (T.nextBeat <= now + 0.05){ if (T.nextBeat >= now - 0.02) click(T.beatN % 4 === 0, T.nextBeat); T.nextBeat += T.beat; T.beatN++; }
+  } else while (T.nextBeat <= now) { T.nextBeat += T.beat; T.beatN++; }
+  if (mode === "play"){
+    T.targets.forEach(p => { if (!p.hit && !p.miss && now > p.time + TOL){ p.miss = true; flash(p.midi, "bad", 200); } });
+  }
+  drawVisual((now - T.t0) / T.spw, true);
+  if (T.next >= song.steps.length && now > T.t0 + T.endT * T.spw + TOL) return finish();
+  T.raf = requestAnimationFrame(tick);
+}
+function fireStep(i){
+  const s = song.steps[i], T = timed;
+  gotoStep(i);
+  if (mode === "listen"){
+    s.notes.forEach(n => tone(n.midi, Math.min(n.dur * T.spw, 3), userHand(n) ? 0.75 : 0.5));
+    if (s.notes.length) markExpected(s.notes);
+    if (s.notes.length) setPrompt("Écoute : " + describe(s.notes));
+  } else {
+    playOther(s, T.spw);
+    const mine = userNotes(s);
+    if (mine.length){ markExpected(mine); setPrompt("Joue : " + describe(mine)); }
+  }
+}
+function playInput(m, at){
+  const T = timed; if (!T) return;
+  const now = at || ac.currentTime;
+  let best = null;
+  for (const p of T.targets){
+    if (p.hit || p.miss || p.midi !== m) continue;
+    const d = Math.abs(now - p.time);
+    if (d <= TOL && (!best || d < Math.abs(now - best.time))) best = p;
+  }
+  if (best){ best.hit = true; okN++; flash(m, "hit", 220); }
+  else { koN++; flash(m, "bad"); }
+  updateMeter();
+}
+
+/* ---------- run control ---------- */
+function start(){
+  if (!song) return;
+  audio();
+  if (stepIdx >= song.steps.length - 1) resetPosition();
+  running = true; $("goBtn").textContent = "Pause"; keepAwake(true);
+  $("overlay").hidden = true;
+  if (mode === "learn") learnEnter(stepIdx);
+  else startTimed();
+}
+function stop(silent){
+  running = false; expected = null; keepAwake(false);
+  if (timed){ cancelAnimationFrame(timed.raf); timed = null; }
+  $("countin").hidden = true;
+  $("goBtn").textContent = "Commencer";
+  if (!silent && song) setPrompt("En pause. Appuie sur Commencer pour reprendre.");
+}
+function finish(){
+  const T = timed;
+  let total, hits;
+  if (mode === "play" && T){ total = T.targets.length; hits = T.targets.filter(p => p.hit).length; }
+  stop(true); clearMarks();
+  $("prog").style.width = "100%";
+  if (mode === "listen"){ setPrompt("Fini ! Passe à l'étape 2 : Apprendre."); return; }
+  let pct;
+  if (mode === "learn") pct = okN + koN ? Math.round(okN / (okN + koN) * 100) : 0;
+  else pct = total ? Math.round(hits / (total + koN * 0.5) * 100) : 0;
+  pct = Math.max(0, Math.min(100, pct));
+  const stars = pct >= 95 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0;
+  $("resStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < stars ? "" : "off"}">★</span>`).join("");
+  $("resPct").textContent = pct + " %";
+  $("resTitle").textContent = stars === 3 ? "Parfait !" : stars === 2 ? "Très bien !" : stars === 1 ? "Bien joué" : "Continue comme ça";
+  $("resDetail").textContent = mode === "learn"
+    ? `${okN} notes justes, ${koN} fausses notes.` + (stars >= 2 ? " Essaie l'étape 3 : Jouer en rythme." : "")
+    : `${hits} notes sur ${total} jouées à temps, ${koN} fausses notes.` + (stars < 2 ? " Baisse un peu le tempo." : "");
+  const key = `monpiano.best.${song.id}.${mode}.${hand}`;
+  const prev = store.get(key, 0); if (pct > prev) store.set(key, pct);
+  showBest();
+  $("overlay").hidden = false;
+  setPrompt("Morceau terminé");
+}
+
+/* ---------- UI helpers ---------- */
+function setPrompt(html){ $("prompt").innerHTML = html; }
+function updateMeter(){ $("okN").textContent = okN; $("koN").textContent = koN; }
+function showBest(){
+  if (!song || mode === "listen"){ $("best").textContent = ""; return; }
+  const v = store.get(`monpiano.best.${song.id}.${mode}.${hand}`, 0);
+  $("best").textContent = v ? `Record ${v} %` : "";
+}
+let toastT = 0;
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3800); }
+
+function setMode(m){
+  stop(true); mode = m;
+  document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
+  if (song) resetPosition();
+}
+function setHand(h){
+  stop(true); hand = h;
+  document.querySelectorAll("[data-hand]").forEach(b => b.setAttribute("aria-pressed", b.dataset.hand === h));
+  if (song) resetPosition();
+}
+
+/* ---------- display : score (Skoove) or falling notes (cascade) ---------- */
+let view = store.get("monpiano.view", "score") === "fall" ? "fall" : "score";
+const usesCanvas = () => song && (view === "fall" || song.kind === "midi");
+function applyView(){
+  document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
+  if (!song) return;
+  const cv = usesCanvas();
+  $("scroll").hidden = cv; $("roll").hidden = !cv;
+}
+function setView(v){
+  view = v; store.set("monpiano.view", v); applyView();
+  if (song && !timed) drawVisual(song.steps[Math.min(stepIdx, song.steps.length - 1)].t, true);
+}
+let fallT = 0, fallTarget = 0, fallRaf = 0;
+function drawVisual(t, immediate){
+  if (!usesCanvas()) return;
+  if (view !== "fall"){ drawRoll(t); return; }
+  if (immediate || matchMedia("(prefers-reduced-motion: reduce)").matches){ cancelAnimationFrame(fallRaf); fallRaf = 0; fallT = fallTarget = t; drawFall(t); return; }
+  fallTarget = t;
+  if (!fallRaf) fallRaf = requestAnimationFrame(animFall);
+}
+function animFall(){
+  fallRaf = 0;
+  const d = fallTarget - fallT;
+  fallT = Math.abs(d) < 0.002 ? fallTarget : fallT + d * 0.2;
+  drawFall(fallT);
+  if (fallT !== fallTarget) fallRaf = requestAnimationFrame(animFall);
+}
+function drawFall(tNow){
+  const cv = $("roll"), box = $("stage");
+  const dpr = devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
+  g.fillStyle = v("--kb-bg"); g.fillRect(0, 0, W, H);
+  const sr = box.getBoundingClientRect();
+  const geo = new Map();
+  keyEls.forEach((el, m) => { const r = el.getBoundingClientRect(); geo.set(m, [r.left - sr.left, r.width]); });
+  // lanes : a faint line before every Do, slightly stronger at Do4
+  keyEls.forEach((el, m) => {
+    if (m % 12 !== 0) return; const [x] = geo.get(m);
+    g.fillStyle = m === 60 ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.07)"; g.fillRect(Math.round(x), 0, 1, H);
+  });
+  const hitY = H - 3, px = Math.max(110, H / 2.2);
+  const right = v("--right"), left = v("--left"), good = v("--good");
+  g.font = "700 11px " + v("--body"); g.textAlign = "center"; g.textBaseline = "bottom";
+  for (const s of song.steps){
+    const y0 = hitY - (s.t - tNow) * px;
+    if (y0 < -40) break;
+    for (const n of s.notes){
+      const len = Math.max(10, n.dur * px - 3), top = y0 - len;
+      if (top > H) continue;
+      const kg = geo.get(n.midi); if (!kg) continue;
+      const black = BLACK.has(n.midi % 12), pad = black ? 1 : 3;
+      const x = kg[0] + pad, w = Math.max(6, kg[1] - pad * 2);
+      const mine = userHand(n), sounding = top < hitY && y0 >= hitY - 2;
+      g.globalAlpha = mine ? 1 : 0.38;
+      g.fillStyle = n.hand === "R" ? right : left;
+      if (sounding && mine){ g.shadowColor = g.fillStyle; g.shadowBlur = 14; }
+      g.beginPath(); g.roundRect ? g.roundRect(x, top, w, len, Math.min(6, w / 2)) : g.rect(x, top, w, len); g.fill();
+      g.shadowBlur = 0;
+      if (mine && w >= 16 && len >= 18 && $("labelsChk").checked){ g.fillStyle = "#fff"; g.fillText(noteName(n.midi).replace("♯", "#"), x + w / 2, Math.min(y0, H) - 4); }
+    }
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = good; g.globalAlpha = 0.85; g.fillRect(0, hitY, W, 3); g.globalAlpha = 1;
+}
+$("kbWrap").addEventListener("scroll", () => { if (song && view === "fall" && !timed) drawFall(fallT); }, { passive: true });
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+
+/* ---------- piano roll for MIDI files ---------- */
+function drawRoll(tNow){
+  const cv = $("roll"), box = $("stage");
+  const dpr = devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
+  g.fillStyle = v("--paper"); g.fillRect(0, 0, W, H);
+  const lo = song.lo - 2, hi = song.hi + 2, rows = hi - lo + 1, rh = (H - 16) / rows;
+  const px = Math.max(120, Math.min(260, W / 4)), head = W * 0.25;
+  const y = m => 8 + (hi - m) * rh;
+  g.fillStyle = v("--paper-line");
+  for (let m = lo; m <= hi; m++) if (BLACK.has(m % 12)) g.fillRect(0, y(m), W, rh);
+  g.fillStyle = v("--muted"); g.font = "11px " + v("--body");
+  for (let m = lo; m <= hi; m++) if (m % 12 === 0) { g.fillRect(0, y(m) + rh - 1, W, 1); g.fillText(noteFull(m), 4, y(m) + rh - 3); }
+  const right = v("--right"), left = v("--left");
+  song.steps.forEach(s => {
+    const x = head + (s.t - tNow) * px;
+    if (x > W + 10) return;
+    s.notes.forEach(n => {
+      const w = Math.max(6, n.dur * px - 3); if (x + w < -10) return;
+      const past = s.t + n.dur < tNow;
+      g.globalAlpha = past ? 0.25 : userHand(n) ? 1 : 0.45;
+      g.fillStyle = n.hand === "R" ? right : left;
+      const r = Math.min(4, rh / 2), yy = y(n.midi) + 1, hh = Math.max(3, rh - 2);
+      g.beginPath(); g.roundRect ? g.roundRect(x, yy, w, hh, r) : g.rect(x, yy, w, hh); g.fill();
+    });
+  });
+  g.globalAlpha = 1; g.fillStyle = v("--paper-ink"); g.fillRect(head - 1, 0, 2, H);
+}
+
+/* ---------- import ---------- */
+$("fileIn").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const name = f.name.replace(/\.(musicxml|xml|mxl|midi?|MID)$/i, "");
+  let entry;
+  try {
+    // le type est reconnu d'après le contenu : iOS renomme ou masque parfois les extensions
+    const buf = new Uint8Array(await f.arrayBuffer());
+    const head = String.fromCharCode.apply(null, buf.subarray(0, 4));
+    let bin = "";
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    if (head === "MThd") entry = { id: "u" + Date.now(), title: name, kind: "midi", data: btoa(bin) };
+    else if (head === "PK\u0003\u0004") entry = { id: "u" + Date.now(), title: name, kind: "mxl", data: bin };
+    else {
+      const text = new TextDecoder("utf-8").decode(buf);
+      if (!/<score-(partwise|timewise)/.test(text.slice(0, 5000))){
+        toast(/\.(mscz|mscx)$/i.test(f.name) ? "Ce fichier est au format MuseScore (.mscz). Sur MuseScore, télécharge plutôt « MusicXML » ou « MIDI »." : /\.pdf$/i.test(f.name) ? "Un PDF ne peut pas être lu. Télécharge le morceau en MusicXML (.mxl) ou en MIDI." : "Ce fichier n'est pas une partition MusicXML ou MIDI.");
+        return;
+      }
+      entry = { id: "u" + Date.now(), title: name, kind: "xml", data: text };
+    }
+  } catch(err){ toast("Lecture du fichier impossible."); return; }
+  library.push(entry); saveImported(); loadLibrary();
+  $("songSel").value = entry.id;
+  await loadSong(entry);
+  if (song && song.id === entry.id) toast(`« ${entry.title} » ajouté à ta bibliothèque`);
+});
+$("delBtn").addEventListener("click", () => {
+  const id = $("songSel").value, e = library.find(s => s.id === id);
+  if (!e || e.builtin) return;
+  library = library.filter(s => s.id !== id); saveImported(); loadLibrary();
+  $("songSel").value = BUILTIN[0].id; loadSong(BUILTIN[0]); toast(`« ${e.title} » retiré`);
+});
+
+/* ---------- wiring ---------- */
+$("songSel").addEventListener("change", e => { const s = library.find(x => x.id === e.target.value); if (s) loadSong(s); });
+document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+document.querySelectorAll("[data-hand]").forEach(b => b.addEventListener("click", () => setHand(b.dataset.hand)));
+$("tempo").addEventListener("input", e => { $("tempoVal").textContent = e.target.value; if (timed) { stop(); } });
+$("goBtn").addEventListener("click", () => running ? stop() : start());
+$("restartBtn").addEventListener("click", () => { stop(true); if (song) resetPosition(); });
+$("labelsChk").addEventListener("change", e => $("kb").classList.toggle("nolabels", !e.target.checked));
+$("soundBtn").addEventListener("click", () => { unlockAudio(); [60, 64, 67].forEach((m, i) => tone(m, 0.8, 0.8, audio().currentTime + 0.05 + i * 0.18)); });
+$("testBtn").addEventListener("click", () => { unlockAudio(); [60, 64, 67, 72].forEach((m, i) => tone(m, 0.8, 0.8, audio().currentTime + 0.05 + i * 0.18)); setTimeout(() => toast("Audio : " + (ac ? ac.state : "absent") + " · lecture : " + (silentEl ? (silentEl.paused ? "bloquée" : "active") : "absente") + ". Pas de son ? Vérifie le bouton silencieux et le volume."), 400); });
+$("resClose").addEventListener("click", () => $("overlay").hidden = true);
+$("resAgain").addEventListener("click", () => { $("overlay").hidden = true; resetPosition(); start(); });
+let rzT = 0;
+function relayout(){
+  clearTimeout(rzT);
+  rzT = setTimeout(() => {
+    if (!song) return;
+    buildKeyboard();
+    if (song.kind === "xml" && osmd && !running){ osmd.zoom = scoreZoom(); osmd.render(); osmd.cursor.show(); cursorPos = 0; osmd.cursor.reset(); gotoStep(stepIdx); }
+    if (!timed) drawVisual(song.steps[Math.min(stepIdx, song.steps.length - 1)].t, true);
+  }, 200);
+}
+window.addEventListener("resize", relayout);
+$("setBtn").addEventListener("click", () => {
+  const open = document.querySelector(".app").classList.toggle("open");
+  $("setBtn").setAttribute("aria-expanded", open);
+  relayout();
+});
+// keep the screen awake while playing
+let wakeLock = null;
+async function keepAwake(on){
+  try {
+    if (on && !wakeLock && navigator.wakeLock){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => wakeLock = null); }
+    else if (!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+  } catch(e){ wakeLock = null; }
+}
+if (matchMedia("(orientation: portrait) and (max-width: 700px)").matches) setTimeout(() => toast("Astuce : tourne ton téléphone en paysage pour voir plus de notes."), 1500);
+
+loadLibrary();
+const last = store.get("monpiano.last", null);
+const first = library.find(s => s.id === last) || BUILTIN[0];
+$("songSel").value = first.id;
+loadSong(first);
+initMIDI();
+window.__monpiano = { startMic, get heard(){ return $("heard").textContent; }, get song(){ return song; }, noteOn, noteOff, get stepIdx(){ return stepIdx; }, get okN(){ return okN; } };
+})();
+</script>
+
+</body></html>
