@@ -38,7 +38,10 @@ export const notify = async ({ title, price, url, text }) => {
   const { DISCORD_WEBHOOK_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID } = process.env;
   const plain = text || `${title}${price ? ` — ${price} €` : ''}\n${url}`;
   const jobs = [];
-  if (DISCORD_WEBHOOK_URL) jobs.push(post('discord', DISCORD_WEBHOOK_URL, { content: plain }));
+  if (DISCORD_WEBHOOK_URL) {
+    const body = text ? { content: text } : { embeds: [{ title, url, color: 0x2ecc71, fields: price ? [{ name: 'Prix', value: `${price} €`, inline: true }] : [], timestamp: new Date().toISOString() }] };
+    jobs.push(post('discord', DISCORD_WEBHOOK_URL, body));
+  }
   if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
     const html = text ? esc(text) : `<b>${esc(title)}</b>${price ? `\nPrix : ${esc(price)} €` : ''}\n<a href="${esc(url)}">Ouvrir la fiche</a>`;
     jobs.push(post('telegram', `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, { chat_id: TELEGRAM_CHAT_ID, text: html, parse_mode: 'HTML' }));

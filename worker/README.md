@@ -31,6 +31,12 @@ Ajuste `User=` et les chemins dans le `.service` si besoin.
 
 Une alerte part quand un produit passe de rupture/inconnu à **en stock** ou **peu de stock**, une seule fois par retour en stock.
 
+## Alertes Discord
+1. Dans ton serveur Discord : **Paramètres du salon → Intégrations → Webhooks → Nouveau webhook**, puis « Copier l'URL du webhook ».
+2. Mets-la dans `.env` : `DISCORD_WEBHOOK_URL=...` (cette URL est un secret : quiconque la possède peut poster dans ton salon).
+3. `node --env-file=.env watch.mjs --test` doit poster « ✅ Test Zidalno » dans le salon.
+L'alerte est un encart vert avec le titre cliquable vers la fiche et le prix. Discord et Telegram peuvent être actifs en même temps.
+
 ## À savoir
 - Les IP de datacenter (Oracle compris) sont souvent bloquées par les sites anti-bot : tu verras `HTTP 403` dans les logs. Rien n'est alors alerté.
 - Garde un intervalle raisonnable (≥ 5 min) pour ne pas te faire bannir.
