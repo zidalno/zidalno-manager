@@ -1,0 +1,14 @@
+[Unit]
+Description=Zidalno stock watcher
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/zidalno-manager/worker
+ExecStart=/usr/bin/node watch.mjs
+EnvironmentFile=/opt/zidalno-manager/worker/.env
+Restart=always
+RestartSec=30
+User=ubuntu
+
+[Install]
+WantedBy=multi-user.target
