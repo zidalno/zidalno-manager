@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import StockRadar from './StockRadar.jsx';
 import { Search, Trophy, Flame, Wallet, ArrowRight, Users, Briefcase, ArrowUpRight, ArrowDownRight, AlertCircle, PlusCircle, X, BookOpen, ShieldCheck, TrendingUp, Banknote, RefreshCw, Trash2, Clock, Eye, EyeOff, Filter, TrendingDown, Target, Zap, CheckCircle, Info, Percent } from 'lucide-react';
 
 // ⚠️ VOTRE URL GOOGLE SHEET (CSV)
@@ -265,7 +266,7 @@ export default function ZidalnoManagerApp() {
       </div>
 
       <div className="flex p-2 bg-slate-800 mx-4 mt-2 rounded-lg gap-1">
-        {['market', 'club'].map(tab => (
+        {['market', 'club', 'radar'].map(tab => (
           <button key={tab} onClick={() => setActiveTab(tab)} className={`flex-1 py-1.5 text-xs font-bold uppercase rounded ${activeTab === tab ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`}>
             {tab}
           </button>
@@ -299,6 +300,8 @@ export default function ZidalnoManagerApp() {
           </div>
         )}
         
+        {activeTab === 'radar' && <StockRadar />}
+
         {activeTab === 'club' && (
           <div className="space-y-2">
              {portfolio.map((pos, i) => (
