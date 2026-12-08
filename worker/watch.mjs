@@ -15,13 +15,36 @@ const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (
 export const shouldAlert = (prev, next) =>
   (next === 'instock' || next === 'low') && prev !== 'instock' && prev !== 'low';
 
-const notify = async (text) => {
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Envoie un POST JSON et journalise un échec sans jamais afficher le token (il est dans l'URL Telegram).
+const post = async (label, url, body) => {
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+    if (!res.ok) {
+      const detail = await res.json().then((j) => j.description || j.message || '').catch(() => '');
+      console.error(`[${label}] échec HTTP ${res.status} ${detail}`);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.error(`[${label}] erreur réseau: ${e.name}`);
+    return false;
+  }
+};
+
+// alert = { title, price, url } ; text = repli en texte brut pour Discord / logs.
+export const notify = async ({ title, price, url, text }) => {
   const { DISCORD_WEBHOOK_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID } = process.env;
+  const plain = text || `${title}${price ? ` — ${price} €` : ''}\n${url}`;
   const jobs = [];
-  if (DISCORD_WEBHOOK_URL) jobs.push(fetch(DISCORD_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text }) }));
-  if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) jobs.push(fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text }) }));
-  if (jobs.length === 0) console.log('[alerte, aucun canal configuré]', text);
-  await Promise.allSettled(jobs);
+  if (DISCORD_WEBHOOK_URL) jobs.push(post('discord', DISCORD_WEBHOOK_URL, { content: plain }));
+  if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
+    const html = text ? esc(text) : `<b>${esc(title)}</b>${price ? `\nPrix : ${esc(price)} €` : ''}\n<a href="${esc(url)}">Ouvrir la fiche</a>`;
+    jobs.push(post('telegram', `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, { chat_id: TELEGRAM_CHAT_ID, text: html, parse_mode: 'HTML' }));
+  }
+  if (jobs.length === 0) console.log('[alerte, aucun canal configuré]', plain);
+  return Promise.all(jobs);
 };
 
 const readJson = async (p, fallback) => { try { return JSON.parse(await readFile(p, 'utf8')); } catch { return fallback; } };
@@ -43,7 +66,7 @@ export const runOnce = async () => {
       console.log(new Date().toISOString(), item.name, '→', r.status, r.http ? `(HTTP ${r.http})` : '');
       // On ne mémorise pas "unknown" : un blocage anti-bot ne doit pas déclencher de fausse alerte au retour.
       if (r.status !== 'unknown') {
-        if (shouldAlert(prev, r.status)) await notify(`🟢 ${item.name} : ${r.status === 'low' ? 'peu de stock' : 'EN STOCK'}${r.price ? ` à ${r.price} €` : ''}\n${item.url}`);
+        if (shouldAlert(prev, r.status)) await notify({ title: `🟢 ${item.name} : ${r.status === 'low' ? 'peu de stock' : 'EN STOCK'}`, price: r.price, url: item.url });
         state[item.url] = { status: r.status, at: new Date().toISOString() };
       }
     } catch (e) {
@@ -55,6 +78,10 @@ export const runOnce = async () => {
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--test')) {
+    const out = await notify({ text: '✅ Test Zidalno : les alertes de restock fonctionnent.' });
+    process.exit(out.length && out.every(Boolean) ? 0 : 1);
+  }
   const loop = async () => {
     await runOnce().catch((e) => console.error(e));
     setTimeout(loop, INTERVAL_MIN * 60000 * (0.8 + Math.random() * 0.4));
